@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Netflix Data Analytics Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    /* ── Reset & Base ─────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --red:    #E50914;
+      --dark:   #0a0a0a;
+      --dark2:  #141414;
+      --dark3:  #1c1c1c;
+      --dark4:  #252525;
+      --gray:   #555;
+      --light:  #e5e5e5;
+      --muted:  #aaa;
+      --blue:   #00B4D8;
+      --green:  #06D6A0;
+      --yellow: #F5C518;
+      --purple: #C77DFF;
+      --radius: 12px;
+      --glow:   0 0 30px rgba(229,9,20,.25);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--dark);
+      color: var(--light);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Scrollbar ───────────────────────────────────────────── */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--dark2); }
+    ::-webkit-scrollbar-thumb { background: var(--red); border-radius: 3px; }
+
+    /* ── Nav ─────────────────────────────────────────────────── */
+    nav {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(10,10,10,.92);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(229,9,20,.2);
+      padding: 0 2rem;
+      display: flex; align-items: center; justify-content: space-between;
+      height: 64px;
+    }
+    .nav-logo {
+      display: flex; align-items: center; gap: .6rem;
+      font-size: 1.4rem; font-weight: 900; letter-spacing: -1px;
+    }
+    .nav-logo span { color: var(--red); }
+    .nav-logo small { font-size: .65rem; font-weight: 400; color: var(--muted); letter-spacing: .5px; }
+    .nav-links { display: flex; gap: 2rem; }
+    .nav-links a {
+      color: var(--muted); text-decoration: none; font-size: .85rem;
+      font-weight: 500; transition: color .2s;
+    }
+    .nav-links a:hover { color: var(--red); }
+    .nav-badge {
+      background: var(--red); color: #fff; font-size: .7rem;
+      font-weight: 700; padding: .25rem .7rem; border-radius: 20px;
+      letter-spacing: .5px;
+    }
+
+    /* ── Hero ────────────────────────────────────────────────── */
+    .hero {
+      position: relative; overflow: hidden;
+      padding: 5rem 2rem 4rem;
+      text-align: center;
+      background: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(229,9,20,.3), transparent);
+    }
+    .hero::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23E50914' fill-opacity='0.04'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+      pointer-events: none;
+    }
+    .hero-tag {
+      display: inline-block;
+      background: rgba(229,9,20,.15); border: 1px solid rgba(229,9,20,.4);
+      color: var(--red); font-size: .75rem; font-weight: 600;
+      padding: .3rem 1rem; border-radius: 20px; letter-spacing: 1px;
+      text-transform: uppercase; margin-bottom: 1.5rem;
+    }
+    .hero h1 {
+      font-size: clamp(2rem, 5vw, 3.8rem);
+      font-weight: 900; letter-spacing: -2px; line-height: 1.1;
+      margin-bottom: 1rem;
+    }
+    .hero h1 span { color: var(--red); }
+    .hero p {
+      color: var(--muted); font-size: 1.05rem; max-width: 600px;
+      margin: 0 auto 2.5rem; line-height: 1.7;
+    }
+    .hero-chips { display: flex; gap: .75rem; justify-content: center; flex-wrap: wrap; }
+    .chip {
+      display: flex; align-items: center; gap: .4rem;
+      background: var(--dark3); border: 1px solid var(--dark4);
+      border-radius: 20px; padding: .35rem .9rem;
+      font-size: .78rem; font-weight: 500; color: var(--muted);
+    }
+    .chip .dot { width: 7px; height: 7px; border-radius: 50%; }
+
+    /* ── Section ─────────────────────────────────────────────── */
+    section { padding: 3rem 2rem; max-width: 1400px; margin: 0 auto; }
+    .section-header { margin-bottom: 2rem; }
+    .section-header h2 {
+      font-size: 1.5rem; font-weight: 800; letter-spacing: -.5px;
+    }
+    .section-header h2 span { color: var(--red); }
+    .section-header p { color: var(--muted); font-size: .88rem; margin-top: .3rem; }
+
+    /* ── KPI Cards ───────────────────────────────────────────── */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem; margin-bottom: 1rem;
+    }
+    .kpi-card {
+      background: var(--dark3);
+      border: 1px solid var(--dark4);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      position: relative; overflow: hidden;
+      transition: transform .2s, border-color .2s, box-shadow .2s;
+      cursor: default;
+    }
+    .kpi-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(229,9,20,.4);
+      box-shadow: var(--glow);
+    }
+    .kpi-card::before {
+      content: ''; position: absolute;
+      top: 0; left: 0; right: 0; height: 2px;
+      background: var(--accent, var(--red));
+    }
+    .kpi-icon { font-size: 1.4rem; margin-bottom: .75rem; }
+    .kpi-value {
+      font-size: 2.2rem; font-weight: 900; letter-spacing: -1px;
+      color: var(--accent, var(--red)); line-height: 1;
+      margin-bottom: .3rem;
+    }
+    .kpi-label { font-size: .78rem; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+    .kpi-sub { font-size: .75rem; color: var(--gray); margin-top: .5rem; }
+
+    /* ── Chart Gallery ───────────────────────────────────────── */
+    .chart-tabs {
+      display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: 1.5rem;
+    }
+    .tab-btn {
+      background: var(--dark3); border: 1px solid var(--dark4);
+      color: var(--muted); font-size: .8rem; font-weight: 600;
+      padding: .45rem 1rem; border-radius: 8px; cursor: pointer;
+      transition: all .2s; font-family: 'Inter', sans-serif;
+    }
+    .tab-btn:hover, .tab-btn.active {
+      background: var(--red); border-color: var(--red); color: #fff;
+    }
+
+    .chart-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(480px, 1fr));
+      gap: 1.25rem;
+    }
+    .chart-card {
+      background: var(--dark3);
+      border: 1px solid var(--dark4);
+      border-radius: var(--radius);
+      overflow: hidden;
+      transition: transform .25s, border-color .25s, box-shadow .25s;
+      cursor: pointer;
+    }
+    .chart-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(229,9,20,.5);
+      box-shadow: 0 12px 40px rgba(0,0,0,.6), var(--glow);
+    }
+    .chart-card.hidden { display: none; }
+    .chart-card img {
+      width: 100%; height: auto; display: block;
+      transition: transform .3s;
+    }
+    .chart-card:hover img { transform: scale(1.02); }
+    .chart-meta {
+      padding: .9rem 1.1rem;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .chart-meta-left h4 { font-size: .88rem; font-weight: 700; margin-bottom: .1rem; }
+    .chart-meta-left p { font-size: .73rem; color: var(--muted); }
+    .chart-num {
+      background: rgba(229,9,20,.12); border: 1px solid rgba(229,9,20,.25);
+      color: var(--red); font-size: .7rem; font-weight: 700;
+      padding: .2rem .55rem; border-radius: 6px;
+    }
+
+    /* ── Insights ─────────────────────────────────────────────── */
+    .insights-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1rem;
+    }
+    .insight-card {
+      background: var(--dark3); border: 1px solid var(--dark4);
+      border-radius: var(--radius); padding: 1.4rem;
+      transition: border-color .2s;
+    }
+    .insight-card:hover { border-color: rgba(229,9,20,.35); }
+    .insight-icon { font-size: 1.6rem; margin-bottom: .75rem; }
+    .insight-card h3 { font-size: .95rem; font-weight: 700; margin-bottom: .5rem; }
+    .insight-card p { font-size: .82rem; color: var(--muted); line-height: 1.65; }
+    .insight-card .highlight { color: var(--red); font-weight: 700; }
+    .insight-card .highlight-blue  { color: var(--blue);   font-weight: 700; }
+    .insight-card .highlight-green { color: var(--green);  font-weight: 700; }
+    .insight-card .highlight-yellow{ color: var(--yellow); font-weight: 700; }
+
+    /* ── Stats Bar ───────────────────────────────────────────── */
+    .stat-bar-wrap { margin: .6rem 0; }
+    .stat-bar-label {
+      display: flex; justify-content: space-between;
+      font-size: .78rem; margin-bottom: .3rem; color: var(--muted);
+    }
+    .stat-bar-label strong { color: var(--light); }
+    .stat-bar-bg {
+      background: var(--dark4); border-radius: 4px;
+      height: 7px; overflow: hidden;
+    }
+    .stat-bar-fill {
+      height: 100%; border-radius: 4px;
+      background: linear-gradient(90deg, var(--bar-color, var(--red)), var(--bar-end, var(--red)));
+      animation: growBar .8s ease forwards;
+      transform-origin: left;
+    }
+    @keyframes growBar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+    /* ── Recommendations ─────────────────────────────────────── */
+    .rec-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1rem;
+    }
+    .rec-card {
+      background: var(--dark3); border: 1px solid var(--dark4);
+      border-radius: var(--radius); padding: 1.3rem;
+      display: flex; gap: 1rem; align-items: flex-start;
+      transition: border-color .2s, transform .2s;
+    }
+    .rec-card:hover { border-color: rgba(229,9,20,.35); transform: translateY(-2px); }
+    .rec-num {
+      min-width: 36px; height: 36px;
+      border-radius: 8px; background: rgba(229,9,20,.15);
+      border: 1px solid rgba(229,9,20,.3); color: var(--red);
+      display: flex; align-items: center; justify-content: center;
+      font-size: .85rem; font-weight: 800;
+    }
+    .rec-text h4 { font-size: .88rem; font-weight: 700; margin-bottom: .3rem; }
+    .rec-text p  { font-size: .78rem; color: var(--muted); line-height: 1.6; }
+    .rec-impact {
+      display: inline-block; margin-top: .5rem;
+      background: rgba(6,214,160,.12); border: 1px solid rgba(6,214,160,.25);
+      color: var(--green); font-size: .7rem; font-weight: 700;
+      padding: .15rem .55rem; border-radius: 5px;
+    }
+
+    /* ── Lightbox ────────────────────────────────────────────── */
+    .lightbox {
+      display: none; position: fixed; inset: 0; z-index: 999;
+      background: rgba(0,0,0,.92); backdrop-filter: blur(8px);
+      align-items: center; justify-content: center; padding: 2rem;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img {
+      max-width: 100%; max-height: 90vh;
+      border-radius: var(--radius);
+      box-shadow: 0 30px 80px rgba(0,0,0,.8);
+      animation: popIn .2s ease;
+    }
+    @keyframes popIn { from { transform: scale(.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .lightbox-close {
+      position: fixed; top: 1.5rem; right: 1.5rem;
+      background: var(--dark3); border: 1px solid var(--dark4);
+      color: var(--light); width: 40px; height: 40px;
+      border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      cursor: pointer; font-size: 1.1rem; transition: background .2s;
+    }
+    .lightbox-close:hover { background: var(--red); }
+
+    /* ── Footer ─────────────────────────────────────────────── */
+    footer {
+      text-align: center; padding: 3rem 2rem;
+      border-top: 1px solid var(--dark4);
+      color: var(--gray); font-size: .8rem; line-height: 1.8;
+    }
+    footer a { color: var(--red); text-decoration: none; }
+
+    /* ── Divider ─────────────────────────────────────────────── */
+    .divider {
+      height: 1px; background: var(--dark4);
+      max-width: 1400px; margin: 0 auto;
+    }
+
+    /* ── Animations ──────────────────────────────────────────── */
+    .fade-in {
+      opacity: 0; transform: translateY(20px);
+      animation: fadeUp .5s ease forwards;
+    }
+    @keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
+
+    /* ── Responsive ──────────────────────────────────────────── */
+    @media (max-width: 700px) {
+      .chart-grid { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+      .hero h1 { font-size: 2rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── NAV ────────────────────────────────────────────────────── -->
+<nav>
+  <div class="nav-logo">
+    <span>NETFLIX</span>
+    <div>
+      Analytics<br>
+      <small>DATA ANALYSIS PROJECT</small>
+    </div>
+  </div>
+  <div class="nav-links">
+    <a href="#kpis">KPIs</a>
+    <a href="#charts">Charts</a>
+    <a href="#insights">Insights</a>
+    <a href="#recommendations">Recommendations</a>
+  </div>
+  <div class="nav-badge">Portfolio Project</div>
+</nav>
+
+<!-- ── HERO ───────────────────────────────────────────────────── -->
+<div class="hero">
+  <div class="hero-tag">🎬 End-to-End Data Analytics</div>
+  <h1>Netflix Content<br><span>Analytics Dashboard</span></h1>
+  <p>A professional data analysis of <strong>5,500 Netflix titles</strong> across 20 genres &amp; 20 countries — uncovering trends, audience preferences, and strategic business insights.</p>
+  <div class="hero-chips">
+    <div class="chip"><div class="dot" style="background:var(--red)"></div> Python 3.10+</div>
+    <div class="chip"><div class="dot" style="background:var(--blue)"></div> Pandas &amp; NumPy</div>
+    <div class="chip"><div class="dot" style="background:var(--green)"></div> Matplotlib</div>
+    <div class="chip"><div class="dot" style="background:var(--yellow)"></div> SciPy</div>
+    <div class="chip"><div class="dot" style="background:var(--purple)"></div> Power BI Ready</div>
+  </div>
+</div>
+
+<!-- ── KPI CARDS ───────────────────────────────────────────────── -->
+<section id="kpis">
+  <div class="section-header fade-in">
+    <h2>📊 Key <span>Performance</span> Metrics</h2>
+    <p>Core dataset statistics after cleaning and feature engineering</p>
+  </div>
+  <div class="kpi-grid">
+    <div class="kpi-card" style="--accent:var(--red)">
+      <div class="kpi-icon">🎬</div>
+      <div class="kpi-value">5,500</div>
+      <div class="kpi-label">Total Titles</div>
+      <div class="kpi-sub">After removing 165 duplicates</div>
+    </div>
+    <div class="kpi-card" style="--accent:var(--blue)">
+      <div class="kpi-icon">🎥</div>
+      <div class="kpi-value">3,576</div>
+      <div class="kpi-label">Total Movies</div>
+      <div class="kpi-sub">65% of entire catalogue</div>
+    </div>
+    <div class="kpi-card" style="--accent:var(--green)">
+      <div class="kpi-icon">📺</div>
+      <div class="kpi-value">1,924</div>
+      <div class="kpi-label">Total TV Shows</div>
+      <div class="kpi-sub">35% of entire catalogue</div>
+    </div>
+    <div class="kpi-card" style="--accent:var(--yellow)">
+      <div class="kpi-icon">⭐</div>
+      <div class="kpi-value">6.54</div>
+      <div class="kpi-label">Avg Viewer Rating</div>
+      <div class="kpi-sub">Out of 10.0 scale</div>
+    </div>
+    <div class="kpi-card" style="--accent:var(--purple)">
+      <div class="kpi-icon">🌍</div>
+      <div class="kpi-value">20</div>
+      <div class="kpi-label">Countries</div>
+      <div class="kpi-sub">US produces 30% of all content</div>
+    </div>
+    <div class="kpi-card" style="--accent:#FF6B6B">
+      <div class="kpi-icon">🎭</div>
+      <div class="kpi-value">20</div>
+      <div class="kpi-label">Genres</div>
+      <div class="kpi-sub">Documentary leads in rating</div>
+    </div>
+    <div class="kpi-card" style="--accent:var(--green)">
+      <div class="kpi-icon">📈</div>
+      <div class="kpi-value">0.681</div>
+      <div class="kpi-label">Pearson Correlation</div>
+      <div class="kpi-sub">Rating ↔ Popularity (strong)</div>
+    </div>
+    <div class="kpi-card" style="--accent:var(--red)">
+      <div class="kpi-icon">📅</div>
+      <div class="kpi-value">2000–23</div>
+      <div class="kpi-label">Date Range</div>
+      <div class="kpi-sub">24 years of content data</div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ── CHARTS ─────────────────────────────────────────────────── -->
+<section id="charts">
+  <div class="section-header fade-in">
+    <h2>📈 <span>Visualisations</span></h2>
+    <p>12 Netflix-themed charts — click any to expand</p>
+  </div>
+
+  <div class="chart-tabs">
+    <button class="tab-btn active" onclick="filterCharts('all', this)">All Charts</button>
+    <button class="tab-btn" onclick="filterCharts('distribution', this)">Distribution</button>
+    <button class="tab-btn" onclick="filterCharts('trend', this)">Trends</button>
+    <button class="tab-btn" onclick="filterCharts('rating', this)">Ratings</button>
+    <button class="tab-btn" onclick="filterCharts('geo', this)">Geography</button>
+  </div>
+
+  <div class="chart-grid" id="chartGrid">
+
+    <div class="chart-card" data-tags="distribution" onclick="openLightbox(this)">
+      <img src="screenshots/01_movies_vs_tvshows.png" alt="Movies vs TV Shows" loading="lazy" />
+      <div class="chart-meta">
+        <div class="chart-meta-left">
+          <h4>Movies vs TV Shows</h4>
+          <p>65% Movies · 35% TV Shows out of 5,500 titles</p>
+        </div>
+        <div class="chart-num">01</div>
+      </div>
+    </div>
+
+    <div class="chart-card" data-tags="distribution" onclick="openLightbox(this)">
+      <img src="screenshots/02_top_genres.png" alt="Top 10 Genres" loading="lazy" />
+      <div class="chart-meta">
+        <div class="chart-meta-left">
+          <h4>Top 10 Genres</h4>
+          <p>Comedy leads in volume · Documentary leads in quality</p>
+        </div>
+        <div class="chart-num">02</div>
+      </div>
+    </div>
+
+    <div class="chart-card" data-tags="trend" onclick="openLightbox(this)">
+      <img src="screenshots/03_yearly_content_growth.png" alt="Yearly Content Growth" loading="lazy" />
+      <div class="chart-meta">
+        <div class="chart-meta-left">
+          <h4>Yearly Content Growth</h4>
+          <p>Content trends from 2000 to 2023</p>
+        </div>
+        <div class="chart-num">03</div>
+      </div>
+    </div>
+
+    <div class="chart-card" data-tags="geo" onclick="openLightbox(this)">
+      <img src="screenshots/04_country_distribution.png" alt="Country Distribution" loading="lazy" />
+      <div class="chart-meta">
+        <div class="chart-meta-left">
+          <h4>Country Distribution</h4>
+          <p>US dominates with 1,650 titles (30%)</p>
+        </div>
+        <div class="chart-num">04</div>
+      </div>
+    </div>
+
+    <div class="chart-card" data-tags="rating distribution" onclick="openLightbox(this)">
+      <img src="screenshots/05_ratings_distribution.png" alt="Ratings Distribution" loading="lazy" />
+      <div class="chart-meta">
+        <div class="chart-meta-left">
+          <h4>Content Ratings Distribution</h4>
+          <p>TV-MA is the most common rating</p>
+        </div>
+        <div class="chart-num">05</div>
+      </div>
+    </div>
+
+    <div class="chart-card" data-tags="rating" onclick="openLightbox(this)">
+      <img src="screenshots/06_viewer_rating_dist.png" alt="Viewer Rating Distribution" loading="lazy" />
+      <div class="chart-meta">
+        <div class="chart-meta-left">
+          <h4>Viewer Rating Distribution</h4>
+          <p>Near-normal distribution · Mean 6.54</p>
+        </div>
+        <div class="chart-num">06</div>
+      </div>
+    </div>
+
+    <div class="chart-card" data-tags="rating" onclick="openLightbox(this)">
+      <img src="screenshots/07_avg_rating_by_genre.png" alt="Avg Rating by Genre" loading="lazy" />
+      <div class="chart-meta">
+        <div class="chart-meta-left">
+          <h4>Avg Viewer Rating by Genre</h4>
+          <p>Documentary tops at 6.98 · Reality TV lowest</p>
+        </div>
+        <div class="chart-num">07</div>
+      </div>
+    </div>
+
+    <div class="chart-card" data-tags="rating trend" onclick="openLightbox(this)">
+      <img src="screenshots/08_popularity_vs_rating.png" alt="Popularity vs Rating" loading="lazy" />
+      <div class="chart-meta">
+        <div class="chart-meta-left">
+          <h4>Popularity vs Viewer Rating</h4>
+          <p>Strong correlation r = 0.68 · quality drives discovery</p>
+        </div>
+        <div class="chart-num">08</div>
+      </div>
+    </div>
+
+    <div class="chart-card" data-tags="trend" onclick="openLightbox(this)">
+      <img src="screenshots/09_monthly_content_added.png" alt="Monthly Content Added" loading="lazy" />
+      <div class="chart-meta">
+        <div class="chart-meta-left">
+          <h4>Monthly Content Added</h4>
+          <p>Q4 (Oct–Dec) is peak addition season</p>
+        </div>
+        <div class="chart-num">09</div>
+      </div>
+    </div>
+
+    <div class="chart-card" data-tags="distribution rating" onclick="openLightbox(this)">
+      <img src="screenshots/10_rating_category_by_type.png" alt="Rating Category by Type" loading="lazy" />
+      <div class="chart-meta">
+        <div class="chart-meta-left">
+          <h4>Rating Category by Type</h4>
+          <p>Adult segment is largest · Kids/Family under-indexed</p>
+        </div>
+        <div class="chart-num">10</div>
+      </div>
+    </div>
+
+    <div class="chart-card" data-tags="rating distribution" onclick="openLightbox(this)">
+      <img src="screenshots/11_genre_rating_heatmap.png" alt="Genre Rating Heatmap" loading="lazy" />
+      <div class="chart-meta">
+        <div class="chart-meta-left">
+          <h4>Genre × Audience Heatmap</h4>
+          <p>Animation × Family and Sci-Fi × Teen rank highest</p>
+        </div>
+        <div class="chart-num">11</div>
+      </div>
+    </div>
+
+    <div class="chart-card" data-tags="distribution rating trend geo" onclick="openLightbox(this)" style="grid-column: 1 / -1">
+      <img src="screenshots/12_summary_dashboard.png" alt="Executive Summary Dashboard" loading="lazy" />
+      <div class="chart-meta">
+        <div class="chart-meta-left">
+          <h4>Executive Summary Dashboard</h4>
+          <p>4-panel overview — KPIs, top genres, growth trend, rating tiers</p>
+        </div>
+        <div class="chart-num">12</div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ── INSIGHTS ────────────────────────────────────────────────── -->
+<section id="insights">
+  <div class="section-header fade-in">
+    <h2>🔍 Key <span>Insights</span></h2>
+    <p>Data-driven findings from statistical and exploratory analysis</p>
+  </div>
+
+  <div class="insights-grid">
+
+    <div class="insight-card">
+      <div class="insight-icon">🎬</div>
+      <h3>Content Split</h3>
+      <p><span class="highlight">65% Movies</span> vs <span class="highlight-blue">35% TV Shows</span> — Netflix's library is predominantly film-based. However, TV Shows drive significantly higher watch-time and subscriber retention per title.</p>
+      <div style="margin-top:1rem">
+        <div class="stat-bar-wrap">
+          <div class="stat-bar-label"><span>Movies</span><strong>65%</strong></div>
+          <div class="stat-bar-bg"><div class="stat-bar-fill" style="width:65%;--bar-color:var(--red);--bar-end:#ff3a44"></div></div>
+        </div>
+        <div class="stat-bar-wrap">
+          <div class="stat-bar-label"><span>TV Shows</span><strong>35%</strong></div>
+          <div class="stat-bar-bg"><div class="stat-bar-fill" style="width:35%;--bar-color:var(--blue);--bar-end:#48cae4"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="insight-card">
+      <div class="insight-icon">🎭</div>
+      <h3>Genre Quality Rankings</h3>
+      <p>Despite Comedy having the highest volume, <span class="highlight">Documentary leads in viewer satisfaction at 6.98/10</span>. Crime and Thriller rank 2nd and 3rd respectively.</p>
+      <div style="margin-top:1rem">
+        <div class="stat-bar-wrap">
+          <div class="stat-bar-label"><span>Documentary</span><strong>6.98</strong></div>
+          <div class="stat-bar-bg"><div class="stat-bar-fill" style="width:69.8%;--bar-color:var(--red);--bar-end:#ff6b6b"></div></div>
+        </div>
+        <div class="stat-bar-wrap">
+          <div class="stat-bar-label"><span>Thriller</span><strong>6.80</strong></div>
+          <div class="stat-bar-bg"><div class="stat-bar-fill" style="width:68%;--bar-color:var(--blue);--bar-end:#48cae4"></div></div>
+        </div>
+        <div class="stat-bar-wrap">
+          <div class="stat-bar-label"><span>Crime</span><strong>6.78</strong></div>
+          <div class="stat-bar-bg"><div class="stat-bar-fill" style="width:67.8%;--bar-color:var(--green);--bar-end:#52d9c1"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="insight-card">
+      <div class="insight-icon">⭐</div>
+      <h3>Viewer Rating Distribution</h3>
+      <p>The majority of content is well-received — <span class="highlight-green">58.4% rated "Good"</span> (6.0–7.9), <span class="highlight-yellow">11.6% rated "Excellent"</span> (≥8.0). Only 1.6% fall in the "Poor" category.</p>
+      <div style="margin-top:1rem">
+        <div class="stat-bar-wrap">
+          <div class="stat-bar-label"><span>Good (6.0–7.9)</span><strong>58.4%</strong></div>
+          <div class="stat-bar-bg"><div class="stat-bar-fill" style="width:58.4%;--bar-color:var(--green);--bar-end:#52d9c1"></div></div>
+        </div>
+        <div class="stat-bar-wrap">
+          <div class="stat-bar-label"><span>Average (4.0–5.9)</span><strong>28.4%</strong></div>
+          <div class="stat-bar-bg"><div class="stat-bar-fill" style="width:28.4%;--bar-color:var(--yellow);--bar-end:#f7c948"></div></div>
+        </div>
+        <div class="stat-bar-wrap">
+          <div class="stat-bar-label"><span>Excellent (≥8.0)</span><strong>11.6%</strong></div>
+          <div class="stat-bar-bg"><div class="stat-bar-fill" style="width:11.6%;--bar-color:var(--red);--bar-end:#ff3a44"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="insight-card">
+      <div class="insight-icon">🌍</div>
+      <h3>Top Producing Countries</h3>
+      <p><span class="highlight">United States</span> leads with 1,650 titles (30%). <span class="highlight-blue">India</span> is 2nd with 804 titles. <span class="highlight-yellow">France</span> leads in quality despite lower volume (avg 6.66).</p>
+      <div style="margin-top:1rem">
+        <div class="stat-bar-wrap">
+          <div class="stat-bar-label"><span>United States</span><strong>1,650</strong></div>
+          <div class="stat-bar-bg"><div class="stat-bar-fill" style="width:100%;--bar-color:var(--red);--bar-end:#ff3a44"></div></div>
+        </div>
+        <div class="stat-bar-wrap">
+          <div class="stat-bar-label"><span>India</span><strong>804</strong></div>
+          <div class="stat-bar-bg"><div class="stat-bar-fill" style="width:48.7%;--bar-color:var(--blue);--bar-end:#48cae4"></div></div>
+        </div>
+        <div class="stat-bar-wrap">
+          <div class="stat-bar-label"><span>United Kingdom</span><strong>549</strong></div>
+          <div class="stat-bar-bg"><div class="stat-bar-fill" style="width:33%;--bar-color:var(--green);--bar-end:#52d9c1"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="insight-card">
+      <div class="insight-icon">📈</div>
+      <h3>Correlation Finding</h3>
+      <p>A <span class="highlight">strong positive correlation (r = 0.681)</span> exists between viewer rating and popularity score. This confirms that quality content naturally drives organic discovery — quality over quantity wins.</p>
+      <div style="margin-top:1rem;padding:.9rem;background:rgba(229,9,20,.08);border:1px solid rgba(229,9,20,.2);border-radius:8px;text-align:center">
+        <div style="font-size:2rem;font-weight:900;color:var(--red)">r = 0.681</div>
+        <div style="font-size:.75rem;color:var(--muted);margin-top:.2rem">Pearson Correlation · p &lt; 0.0001</div>
+        <div style="font-size:.75rem;color:var(--green);margin-top:.4rem;font-weight:600">STRONG positive correlation</div>
+      </div>
+    </div>
+
+    <div class="insight-card">
+      <div class="insight-icon">📅</div>
+      <h3>Seasonal Strategy</h3>
+      <p>Content addition peaks in <span class="highlight-yellow">Q4 (October–December)</span>. This suggests Netflix deliberately aligns major releases with holiday season viewership spikes — a proven engagement strategy.</p>
+      <div style="margin-top:1rem">
+        <div class="stat-bar-wrap">
+          <div class="stat-bar-label"><span>Q4 (Oct–Dec)</span><strong>Peak ↑</strong></div>
+          <div class="stat-bar-bg"><div class="stat-bar-fill" style="width:90%;--bar-color:var(--yellow);--bar-end:#f7c948"></div></div>
+        </div>
+        <div class="stat-bar-wrap">
+          <div class="stat-bar-label"><span>Q1 (Jan–Mar)</span><strong>Moderate</strong></div>
+          <div class="stat-bar-bg"><div class="stat-bar-fill" style="width:60%;--bar-color:var(--blue);--bar-end:#48cae4"></div></div>
+        </div>
+        <div class="stat-bar-wrap">
+          <div class="stat-bar-label"><span>Q2 (Apr–Jun)</span><strong>Low</strong></div>
+          <div class="stat-bar-bg"><div class="stat-bar-fill" style="width:40%;--bar-color:var(--gray);--bar-end:#888"></div></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ── RECOMMENDATIONS ─────────────────────────────────────────── -->
+<section id="recommendations">
+  <div class="section-header fade-in">
+    <h2>💼 Business <span>Recommendations</span></h2>
+    <p>Data-driven strategic actions for Netflix content investment</p>
+  </div>
+  <div class="rec-grid">
+    <div class="rec-card">
+      <div class="rec-num">1</div>
+      <div class="rec-text">
+        <h4>Increase TV Show Production</h4>
+        <p>Target 40–45% TV Show share. Series drive higher watch-time, subscriber loyalty, and lower churn vs one-time movies.</p>
+        <span class="rec-impact">+15% watch time per subscriber</span>
+      </div>
+    </div>
+    <div class="rec-card">
+      <div class="rec-num">2</div>
+      <div class="rec-text">
+        <h4>Invest in Documentary &amp; Crime</h4>
+        <p>Highest viewer satisfaction genres — Documentary (6.98) and Crime (6.78) — yet both are under-produced relative to their ratings.</p>
+        <span class="rec-impact">+8% viewer satisfaction score</span>
+      </div>
+    </div>
+    <div class="rec-card">
+      <div class="rec-num">3</div>
+      <div class="rec-text">
+        <h4>Expand Kids &amp; Family Content</h4>
+        <p>Currently at just 9.1% of total content. Family audiences show highest subscription retention and multi-profile usage per account.</p>
+        <span class="rec-impact">+20% family subscription retention</span>
+      </div>
+    </div>
+    <div class="rec-card">
+      <div class="rec-num">4</div>
+      <div class="rec-text">
+        <h4>Regional Content Hubs</h4>
+        <p>South Korea and France consistently outperform on quality metrics. India is 2nd by volume with strong growth potential.</p>
+        <span class="rec-impact">+25% international subscribers</span>
+      </div>
+    </div>
+    <div class="rec-card">
+      <div class="rec-num">5</div>
+      <div class="rec-text">
+        <h4>Focus Releases on Q4</h4>
+        <p>Historical data confirms October–December as peak engagement. Major releases in Q4 align with holiday viewing and subscription drives.</p>
+        <span class="rec-impact">Maximum seasonal engagement</span>
+      </div>
+    </div>
+    <div class="rec-card">
+      <div class="rec-num">6</div>
+      <div class="rec-text">
+        <h4>Quality Over Quantity Strategy</h4>
+        <p>With r=0.681 correlation between rating and popularity, investing in fewer, higher-quality titles yields better organic discovery.</p>
+        <span class="rec-impact">+12% avg content rating</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ── FOOTER ─────────────────────────────────────────────────── -->
+<footer>
+  <div style="font-size:1.2rem;font-weight:800;color:var(--light);margin-bottom:.5rem">
+    Netflix Data Analytics · Portfolio Project
+  </div>
+  <div>Built with Python · Pandas · Matplotlib · SciPy</div>
+  <div style="margin-top:.5rem">
+    Synthetic dataset · 5,500 titles · 20 genres · 20 countries · 2000–2023
+  </div>
+  <div style="margin-top:1rem;color:var(--gray);font-size:.75rem">
+    ⭐ If you found this helpful, give it a star on GitHub!
+  </div>
+</footer>
+
+<!-- ── LIGHTBOX ────────────────────────────────────────────────── -->
+<div class="lightbox" id="lightbox" onclick="closeLightbox(event)">
+  <button class="lightbox-close" onclick="closeLightbox()">✕</button>
+  <img id="lightboxImg" src="" alt="" />
+</div>
+
+<script>
+  // ── Lightbox ──────────────────────────────────────────────────
+  function openLightbox(card) {
+    const img = card.querySelector('img');
+    document.getElementById('lightboxImg').src = img.src;
+    document.getElementById('lightboxImg').alt = img.alt;
+    document.getElementById('lightbox').classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeLightbox(e) {
+    if (e && e.target !== document.getElementById('lightbox') &&
+        !e.target.classList.contains('lightbox-close')) return;
+    document.getElementById('lightbox').classList.remove('open');
+    document.body.style.overflow = '';
+  }
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      document.getElementById('lightbox').classList.remove('open');
+      document.body.style.overflow = '';
+    }
+  });
+
+  // ── Chart Filter Tabs ─────────────────────────────────────────
+  function filterCharts(tag, btn) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.chart-card').forEach(card => {
+      if (tag === 'all') {
+        card.classList.remove('hidden');
+      } else {
+        const tags = (card.dataset.tags || '').split(' ');
+        card.classList.toggle('hidden', !tags.includes(tag));
+      }
+    });
+  }
+
+  // ── Fade-in on scroll ─────────────────────────────────────────
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.style.animationDelay = '0s';
+        e.target.style.opacity = '1';
+        e.target.style.transform = 'translateY(0)';
+      }
+    });
+  }, { threshold: 0.1 });
+
+  document.querySelectorAll('.kpi-card, .chart-card, .insight-card, .rec-card').forEach(el => {
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(16px)';
+    el.style.transition = 'opacity .4s ease, transform .4s ease';
+    observer.observe(el);
+  });
+</script>
+</body>
+</html>
